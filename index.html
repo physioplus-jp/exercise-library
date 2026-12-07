@@ -159,6 +159,7 @@ dialog.pending{opacity:0}
     <p class="ja" id="dja"></p>
     <p class="goal" id="dgoal"></p>
     <dl class="facts" id="dfacts"></dl>
+    <pre id="dbg" hidden style="white-space:pre-wrap;font-size:11px;background:#fff4c2;padding:8px;border-radius:8px;margin:12px 0 0"></pre>
     <div class="dfoot"><a id="dyt" href="#" target="_blank" rel="noopener">YouTubeで開く ↗</a><button class="dclose" id="dclose" type="button">閉じる</button></div>
   </div>
 </dialog>
@@ -270,7 +271,9 @@ more.querySelector('button').onclick=showMore;
 
 // ===== 詳細（動画） =====
 const dlg=$('dlg');
-function openDetail(r,src){
+// 表示位置の調査用：URLに ?debug=1 を付けると、ポップアップ内に測定値を表示
+const DEBUG=/[?&]debug=1/.test(location.search);
+function openDetail(r,src,ev){
   const org=/^https?:/.test(location.origin)?'&origin='+encodeURIComponent(location.origin):'';
   $('video').innerHTML=r.id?`<iframe src="https://www.youtube.com/embed/${esc(r.id)}?rel=0&playsinline=1&autoplay=1${org}" title="${esc(r.en)}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`:'';
   $('dtitle').textContent=r.en||r.ja;
@@ -284,19 +287,30 @@ function openDetail(r,src){
   dlg.classList.add('pending');
   dlg.showModal();
   dlg.scrollTop=0;
-  // 埋め込み表示（Wixアプリなど）では、枠が中身の長さまで伸びていて、ふつうの中央表示だと
-  // ページ先頭（読み込み時の画面）の中央に出てしまう。今スクロールしている位置の中央に置き直す。
+  // Wixアプリなどでは、表示枠がページの長さまで伸びていて、ふつうの中央表示だと
+  // ページ全体の真ん中に出てしまう。今スクロールしている位置の画面中央に置き直す。
   const embedded=window.self!==window.top;
+  const scrH=(screen&&screen.height)||900;
+  const stretched=embedded||window.innerHeight>scrH*1.3;   // 表示枠が画面より大きく伸びているか
   seenArea().then(v=>{
     dlg.classList.remove('pending');
     if(!dlg.open) return;
-    if(v&&v.height<window.innerHeight-2){              // 画面に映っている範囲が分かる場合：その中央
-      place(window.scrollY+v.top+v.height/2, v.height);
-    }else if(embedded&&src){                             // 分からない場合：押したカード（＝今見えている場所）を基準にする
-      const r2=src.getBoundingClientRect();
-      place(window.scrollY+r2.top+r2.height/2, (screen.height||800)*0.85);
-      requestAnimationFrame(()=>{try{dlg.scrollIntoView({block:'center'})}catch(e){}});
+    let how='normal';
+    if(v&&v.height<window.innerHeight-2&&v.height<=scrH*1.1){   // 画面に映っている範囲が分かる場合（画面より大きい値は信用しない）
+      place(window.scrollY+v.top+v.height/2, v.height); how='visible-area';
+    }else if(stretched&&src){
+      const tapOk=ev&&ev.screenY>0&&ev.screenY<=scrH&&Math.abs(ev.screenY-ev.clientY)>2;
+      if(tapOk){                                         // 押した指の「画面上の位置」から画面中央を割り出す
+        place(ev.pageY-ev.screenY+scrH/2, scrH*0.8); how='screenY';
+      }else{                                             // それも分からない場合：押したカードを中心に
+        const r2=src.getBoundingClientRect();
+        place(window.scrollY+r2.top+r2.height/2, scrH*0.8); how='card';
+      }
+      if(embedded) requestAnimationFrame(()=>{try{dlg.scrollIntoView({block:'center'})}catch(e){}});
     }
+    if(DEBUG){$('dbg').hidden=false;$('dbg').textContent=JSON.stringify({how,embedded,innerH:window.innerHeight,scrH,scrollY:Math.round(window.scrollY),
+      docH:document.documentElement.scrollHeight,io:v&&{top:Math.round(v.top),h:Math.round(v.height)},
+      tap:ev&&{clientY:Math.round(ev.clientY),pageY:Math.round(ev.pageY),screenY:Math.round(ev.screenY)},top:dlg.style.top});}
   });
 }
 function place(centerY,room){
@@ -318,7 +332,7 @@ function seenArea(){
 dlg.addEventListener('close',()=>{$('video').innerHTML=''});
 $('dclose').onclick=()=>dlg.close();
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
-list.addEventListener('click',e=>{const c=e.target.closest('.card');if(c)openDetail(rows[+c.dataset.i],c)});
+list.addEventListener('click',e=>{const c=e.target.closest('.card');if(c)openDetail(rows[+c.dataset.i],c,e)});
 
 // ===== 絞り込み =====
 const panel=$('filters');
