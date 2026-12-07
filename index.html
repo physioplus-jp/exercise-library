@@ -135,6 +135,8 @@ dialog{border:0;padding:0;border-radius:20px;width:min(860px,94vw);max-height:92
 dialog::backdrop{background:rgba(0,0,0,.6)}
 /* 埋め込み枠が画面より縦に長い場合（Wixアプリなど）は、押した位置を中心に表示 */
 dialog.tall{position:absolute;margin:0 auto}
+/* 位置が決まるまで見せない（一瞬別の場所に出てから動くのを防ぐ） */
+dialog.pending{opacity:0}
 .video{position:relative;aspect-ratio:16/9;background:#000}
 .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .dbody{padding:20px 24px 24px}
@@ -279,16 +281,29 @@ function openDetail(r,src){
   const yt=r.id?'https://www.youtube.com/watch?v='+r.id:(r.url||'');
   {const a=$('dyt');a.href=yt||'#';a.hidden=!yt}
   dlg.classList.remove('tall');dlg.style.top='';dlg.style.maxHeight='';
+  dlg.classList.add('pending');
   dlg.showModal();
   dlg.scrollTop=0;
-  // 埋め込み枠が縦に長い（Wixアプリなど）ときは、実際に画面に映っている範囲の中央に置く
+  // 埋め込み表示（Wixアプリなど）では、枠が中身の長さまで伸びていて、ふつうの中央表示だと
+  // ページ先頭（読み込み時の画面）の中央に出てしまう。今スクロールしている位置の中央に置き直す。
+  const embedded=window.self!==window.top;
   seenArea().then(v=>{
-    if(!v||!dlg.open||v.height>=window.innerHeight-2) return;   // 普通の表示ならブラウザの中央表示のまま
-    dlg.classList.add('tall');
-    dlg.style.maxHeight=Math.max(240,v.height-16)+'px';
-    const h=dlg.offsetHeight;
-    dlg.style.top=Math.round(window.scrollY+v.top+Math.max(8,(v.height-h)/2))+'px';
+    dlg.classList.remove('pending');
+    if(!dlg.open) return;
+    if(v&&v.height<window.innerHeight-2){              // 画面に映っている範囲が分かる場合：その中央
+      place(window.scrollY+v.top+v.height/2, v.height);
+    }else if(embedded&&src){                             // 分からない場合：押したカード（＝今見えている場所）を基準にする
+      const r2=src.getBoundingClientRect();
+      place(window.scrollY+r2.top+r2.height/2, (screen.height||800)*0.85);
+      requestAnimationFrame(()=>{try{dlg.scrollIntoView({block:'center'})}catch(e){}});
+    }
   });
+}
+function place(centerY,room){
+  dlg.classList.add('tall');
+  dlg.style.maxHeight=Math.max(240,room-16)+'px';
+  const h=dlg.offsetHeight, maxTop=document.documentElement.scrollHeight-h-8;
+  dlg.style.top=Math.round(Math.max(8,Math.min(centerY-h/2,maxTop)))+'px';
 }
 // ページのうち、いま画面に映っている範囲を調べる（埋め込み先の画面基準）
 function seenArea(){
