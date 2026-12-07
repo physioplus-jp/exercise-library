@@ -144,7 +144,7 @@ dialog.pending{opacity:0}
 .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .dbody{padding:20px 24px 24px}
 .dbody h3{margin:0;font-size:22px;line-height:1.3}
-.dbody .ja{margin:4px 0 0;color:var(--sub);font-size:15px}
+.dbody .ja{margin:6px 0 0;color:#8a8a9a;font-size:12px;line-height:1.5;letter-spacing:.02em}
 .dbody .goal{margin:12px 0 0;font-size:15px}
 .facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0 0;padding:0}
 .facts div{background:var(--chip);border-radius:12px;padding:10px 12px}
@@ -359,13 +359,21 @@ $('reset').onclick=()=>{selects.forEach(s=>s.value='');$('q').value='';render()}
 const APP_CHROME=150;  // アプリ上部のヘッダーとタブの高さ（目安）
 let appMode=false;
 let appModeFailed=false;
+function enableAppMode(){
+  const scr=(screen&&screen.height)||800;
+  appMode=true;
+  document.documentElement.classList.add('appmode');
+  document.body.style.height=Math.max(400,scr-APP_CHROME)+'px';
+}
+// URLに ?app=1 が付いていて、ページが単独で開かれている（Wixアプリ）ときは、最初からアプリ表示モードにする。
+// ページが伸ばされる前に高さを固定するので、アプリの表示枠も画面の高さのままになる。
+// （Wixのウェブサイトでは枠の中に埋め込まれるので、この設定は無視される）
+if(/[?&]app=1/.test(location.search)&&window.self===window.top){enableAppMode();appModeFailed=true}
 function checkStretch(){
   if(appMode||appModeFailed||window.self!==window.top) return false;
   const scr=(screen&&screen.height)||0;
   if(!scr||window.innerHeight<=scr*1.3) return false;      // 伸ばされていなければ何もしない
-  appMode=true;
-  document.documentElement.classList.add('appmode');
-  document.body.style.height=Math.max(400,scr-APP_CHROME)+'px';
+  enableAppMode();
   // アプリが高さを合わせてくれなかった場合は元に戻す
   setTimeout(()=>{ if(window.innerHeight>scr*1.3){appMode=false;appModeFailed=true;document.documentElement.classList.remove('appmode');document.body.style.height=''} },2500);
   return true;
