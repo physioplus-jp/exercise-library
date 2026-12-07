@@ -299,19 +299,21 @@ function openDetail(r,src,ev){
     if(v&&v.height<window.innerHeight-2&&v.height<=scrH*1.1){   // 画面に映っている範囲が分かる場合（画面より大きい値は信用しない）
       place(window.scrollY+v.top+v.height/2, v.height); how='visible-area';
     }else if(stretched&&src){
-      const tapOk=ev&&ev.screenY>0&&ev.screenY<=scrH&&Math.abs(ev.screenY-ev.clientY)>2;
+      const t=(lastTouch&&Date.now()-lastTouch.at<1500)?lastTouch:ev;
+      const tapOk=t&&t.screenY>0&&t.screenY<=scrH&&Math.abs(t.screenY-t.clientY)>2;
       if(tapOk){                                         // 押した指の「画面上の位置」から画面中央を割り出す
-        place(ev.pageY-ev.screenY+scrH/2, scrH*0.8); how='screenY';
-      }else{                                             // それも分からない場合：押したカードを中心に
-        const r2=src.getBoundingClientRect();
-        place(window.scrollY+r2.top+r2.height/2, scrH*0.8); how='card';
+        place(t.pageY-t.screenY+scrH/2, scrH*0.8); how='screenY';
+      }else{                                             // それも分からない場合：押した場所を中心に
+        const y=ev&&ev.pageY?ev.pageY:(window.scrollY+src.getBoundingClientRect().top+60);
+        place(y, scrH*0.7); how='tap';
       }
       // 置いたポップアップが画面の中央に来るよう、表示しているアプリ側にスクロールを頼む
       requestAnimationFrame(()=>{try{dlg.scrollIntoView({block:'center'})}catch(e){}});
     }
-    if(DEBUG){$('dbg').hidden=false;$('dbg').textContent=JSON.stringify({how,embedded,innerH:window.innerHeight,scrH,scrollY:Math.round(window.scrollY),
-      docH:document.documentElement.scrollHeight,io:v&&{top:Math.round(v.top),h:Math.round(v.height)},
-      tap:ev&&{clientY:Math.round(ev.clientY),pageY:Math.round(ev.pageY),screenY:Math.round(ev.screenY)},top:dlg.style.top});}
+    if(DEBUG){const vv=window.visualViewport,R=x=>x==null?x:Math.round(x);$('dbg').hidden=false;$('dbg').textContent=JSON.stringify({how,embedded,innerH:window.innerHeight,scrH,availH:screen.availHeight,scrollY:R(window.scrollY),
+      docH:document.documentElement.scrollHeight,io:v&&{top:R(v.top),h:R(v.height),btop:R(v.btop)},
+      click:ev&&{clientY:R(ev.clientY),pageY:R(ev.pageY),screenY:R(ev.screenY)},touch:lastTouch&&{clientY:R(lastTouch.clientY),pageY:R(lastTouch.pageY),screenY:R(lastTouch.screenY)},
+      vv:vv&&{h:R(vv.height),offTop:R(vv.offsetTop),pageTop:R(vv.pageTop)},top:dlg.style.top});}
   });
 }
 function place(centerY,room){
@@ -325,7 +327,7 @@ function seenArea(){
   return new Promise(res=>{
     let done=false;
     const io=new IntersectionObserver(es=>{if(done)return;done=true;io.disconnect();
-      const r=es[0].intersectionRect;res(r&&r.height>0?{top:r.top,height:r.height}:null)});
+      const r=es[0].intersectionRect;res(r&&r.height>0?{top:r.top,height:r.height,btop:es[0].boundingClientRect.top}:null)});
     io.observe(document.body);
     setTimeout(()=>{if(!done){done=true;io.disconnect();res(null)}},400);
   });
@@ -333,6 +335,8 @@ function seenArea(){
 dlg.addEventListener('close',()=>{$('video').innerHTML=''});
 $('dclose').onclick=()=>dlg.close();
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+let lastTouch=null;
+list.addEventListener('touchstart',e=>{const t=e.touches&&e.touches[0];if(t)lastTouch={clientY:t.clientY,pageY:t.pageY,screenY:t.screenY,at:Date.now()}},{passive:true});
 list.addEventListener('click',e=>{const c=e.target.closest('.card');if(c)openDetail(rows[+c.dataset.i],c,e)});
 
 // ===== 絞り込み =====
