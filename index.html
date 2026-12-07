@@ -275,7 +275,7 @@ const dlg=$('dlg');
 const DEBUG=/[?&]debug=1/.test(location.search);
 function openDetail(r,src,ev){
   const org=/^https?:/.test(location.origin)?'&origin='+encodeURIComponent(location.origin):'';
-  $('video').innerHTML=r.id?`<iframe src="https://www.youtube.com/embed/${esc(r.id)}?rel=0&playsinline=1&autoplay=1${org}" title="${esc(r.en)}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`:'';
+  $('video').innerHTML=r.id?`<iframe src="https://www.youtube.com/embed/${esc(r.id)}?rel=0&playsinline=1&autoplay=1&mute=1${org}" title="${esc(r.en)}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`:'';
   $('dtitle').textContent=r.en||r.ja;
   $('dja').textContent=r.en?r.ja:'';
   $('dgoal').textContent=r.goalText;
