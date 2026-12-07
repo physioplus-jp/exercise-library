@@ -306,7 +306,8 @@ function openDetail(r,src,ev){
         const r2=src.getBoundingClientRect();
         place(window.scrollY+r2.top+r2.height/2, scrH*0.8); how='card';
       }
-      if(embedded) requestAnimationFrame(()=>{try{dlg.scrollIntoView({block:'center'})}catch(e){}});
+      // 置いたポップアップが画面の中央に来るよう、表示しているアプリ側にスクロールを頼む
+      requestAnimationFrame(()=>{try{dlg.scrollIntoView({block:'center'})}catch(e){}});
     }
     if(DEBUG){$('dbg').hidden=false;$('dbg').textContent=JSON.stringify({how,embedded,innerH:window.innerHeight,scrH,scrollY:Math.round(window.scrollY),
       docH:document.documentElement.scrollHeight,io:v&&{top:Math.round(v.top),h:Math.round(v.height)},
