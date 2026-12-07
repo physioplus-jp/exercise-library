@@ -135,6 +135,9 @@ dialog{border:0;padding:0;border-radius:20px;width:min(860px,94vw);max-height:92
 dialog::backdrop{background:rgba(0,0,0,.6)}
 /* 埋め込み枠が画面より縦に長い場合（Wixアプリなど）は、押した位置を中心に表示 */
 dialog.tall{position:absolute;margin:0 auto;max-height:none;overflow:visible}
+/* アプリ表示モード：ページを画面の高さに収め、中でスクロールさせる（Wixアプリ用） */
+html.appmode,html.appmode body{overflow:hidden}
+html.appmode body{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 /* 位置が決まるまで見せない（一瞬別の場所に出てから動くのを防ぐ） */
 dialog.pending{opacity:0}
 .video{position:relative;aspect-ratio:16/9;background:#000}
@@ -265,7 +268,9 @@ function showMore(){
   more.hidden=shown>=hits.length;
   more.querySelector('span').textContent=`${shown} / ${hits.length} 件を表示中`;
 }
-const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))showMore()},{rootMargin:'600px 0px'});
+const io=new IntersectionObserver(es=>{if(!es.some(e=>e.isIntersecting))return;
+  if(typeof checkStretch==='function'&&checkStretch())return;   // アプリで伸ばされていたら、自動追加の前にアプリ表示モードへ
+  showMore()},{rootMargin:'600px 0px'});
 io.observe(more);
 more.querySelector('button').onclick=showMore;
 
@@ -347,6 +352,26 @@ selects.forEach(s=>s.addEventListener('change',render));
 let t;$('q').addEventListener('input',()=>{clearTimeout(t);t=setTimeout(render,120)});
 $('reset').onclick=()=>{selects.forEach(s=>s.value='');$('q').value='';render()};
 
+// ===== Wixアプリ対策：アプリ表示モード =====
+// Wixアプリはページをその長さいっぱいまで伸ばして表示し、スクロールをアプリ側で行うため、
+// ページからは「いま画面のどこが見えているか」が分からない。そこで、アプリで開かれたときだけ
+// ページ全体を画面の高さに収め、ページの中でスクロールさせる。これで画面中央が正しく分かる。
+const APP_CHROME=150;  // アプリ上部のヘッダーとタブの高さ（目安）
+let appMode=false;
+let appModeFailed=false;
+function checkStretch(){
+  if(appMode||appModeFailed||window.self!==window.top) return false;
+  const scr=(screen&&screen.height)||0;
+  if(!scr||window.innerHeight<=scr*1.3) return false;      // 伸ばされていなければ何もしない
+  appMode=true;
+  document.documentElement.classList.add('appmode');
+  document.body.style.height=Math.max(400,scr-APP_CHROME)+'px';
+  // アプリが高さを合わせてくれなかった場合は元に戻す
+  setTimeout(()=>{ if(window.innerHeight>scr*1.3){appMode=false;appModeFailed=true;document.documentElement.classList.remove('appmode');document.body.style.height=''} },2500);
+  return true;
+}
+window.addEventListener('resize',()=>checkStretch());
+
 // ===== 読み込み =====
 // 1) JSONP（ファイルを直接開いても、Wix・Vercelでも動く） 2) CSV 3) 埋め込みの保存データ
 function loadJsonp(){
@@ -371,6 +396,7 @@ function loadCsv(){
 }
 function start(table,live){
   rows=toRows(table);fillSelects();render();
+  setTimeout(checkStretch,300);
   $('lead').textContent=live?'エクササイズ動画を部位・目的・姿勢・器具から探せます。':'エクササイズ動画を部位・目的・姿勢・器具から探せます。（保存済みデータを表示中）';
 }
 loadJsonp().catch(()=>loadCsv())
