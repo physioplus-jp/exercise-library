@@ -133,8 +133,8 @@ select.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);ba
 <style>
 dialog{border:0;padding:0;border-radius:20px;width:min(860px,94vw);max-height:92vh;overflow:auto;background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(0,0,0,.6)}
-/* スマホでは画面の上に寄せて表示（デスクトップは中央） */
-@media(max-width:720px){dialog{margin:12px auto auto;max-height:calc(100dvh - 24px)}}
+/* 埋め込み枠が画面より縦に長い場合（Wixアプリなど）は、押した位置を中心に表示 */
+dialog.tall{position:absolute;margin:0 auto;max-height:none}
 .video{position:relative;aspect-ratio:16/9;background:#000}
 .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .dbody{padding:20px 24px 24px}
@@ -284,8 +284,17 @@ function openDetail(r,src){
     .map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v||'—')}</dd></div>`).join('');
   const yt=r.id?'https://www.youtube.com/watch?v='+r.id:(r.url||'');
   {const a=$('ytbar');a.href=yt||'#';a.hidden=!yt}
+  dlg.classList.remove('tall');dlg.style.top='';
   dlg.showModal();
   dlg.scrollTop=0;
+  // 枠が端末の画面より大きく伸びている＝ふつうの中央表示だと見えない位置に出るので、押したカードを中心に置く
+  const screenH=Math.min(screen.height||9999,(window.visualViewport&&visualViewport.height)||9999);
+  if(src&&window.innerHeight>screenH*1.15){
+    const r2=src.getBoundingClientRect(), cy=r2.top+r2.height/2+window.scrollY;
+    dlg.classList.add('tall');
+    const h=dlg.offsetHeight;
+    dlg.style.top=Math.max(8,Math.min(cy-h/2,document.documentElement.scrollHeight-h-8))+'px';
+  }
 }
 dlg.addEventListener('close',()=>{$('video').innerHTML=''});
 $('dclose').onclick=()=>dlg.close();
