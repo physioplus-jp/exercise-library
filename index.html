@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Exercise Library</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -142,19 +143,25 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .facts div{background:var(--chip);border-radius:12px;padding:10px 12px}
 .facts dt{font-size:12px;color:var(--sub)}
 .facts dd{margin:2px 0 0;font-size:14px;font-weight:500}
-.dfoot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:18px}
+.ytbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:12px 24px;background:#f0f0f4;color:var(--ink);text-decoration:none;font-size:14px;border-bottom:1px solid var(--line)}
+.ytbar[hidden]{display:none}
+.ytbar span{color:var(--sub)}
+.ytbar b{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:999px;background:#ff0033;color:#fff;font-weight:700}
+@media(max-width:720px){.ytbar{padding:10px 16px}}
+.dfoot{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;align-items:center;margin-top:18px}
 .dfoot a{color:var(--accent);font-weight:700;text-decoration:none;padding:10px 0}
 .dclose{height:44px;padding:0 22px;border:0;border-radius:999px;background:var(--dark);color:#fff;font-weight:700;cursor:pointer}
 @media(max-width:720px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.dbody{padding:16px 16px 20px}.dbody h3{font-size:19px}}
 </style>
 <dialog id="dlg" aria-labelledby="dtitle">
   <div class="video" id="video"></div>
+  <a class="ytbar" id="ytbar" href="#" target="_blank" rel="noopener"><span>動画が再生されない場合は</span><b>YouTubeで見る ↗</b></a>
   <div class="dbody">
     <h3 class="en" id="dtitle"></h3>
     <p class="ja" id="dja"></p>
     <p class="goal" id="dgoal"></p>
     <dl class="facts" id="dfacts"></dl>
-    <div class="dfoot"><a id="dyt" href="#" target="_blank" rel="noopener">YouTubeで開く ↗</a><button class="dclose" id="dclose" type="button">閉じる</button></div>
+    <div class="dfoot"><button class="dclose" id="dclose" type="button">閉じる</button></div>
   </div>
 </dialog>
 
@@ -266,13 +273,15 @@ more.querySelector('button').onclick=showMore;
 // ===== 詳細（動画） =====
 const dlg=$('dlg');
 function openDetail(r){
-  $('video').innerHTML=r.id?`<iframe src="https://www.youtube-nocookie.com/embed/${esc(r.id)}?rel=0&autoplay=1" title="${esc(r.en)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`:'';
+  const org=/^https?:/.test(location.origin)?'&origin='+encodeURIComponent(location.origin):'';
+  $('video').innerHTML=r.id?`<iframe src="https://www.youtube.com/embed/${esc(r.id)}?rel=0&playsinline=1&autoplay=1${org}" title="${esc(r.en)}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`:'';
   $('dtitle').textContent=r.en||r.ja;
   $('dja').textContent=r.en?r.ja:'';
   $('dgoal').textContent=r.goalText;
   $('dfacts').innerHTML=[['身体部位',r.part],['目的',r.goal],['開始姿勢',r.pos],['使用器具',r.eq]]
     .map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v||'—')}</dd></div>`).join('');
-  $('dyt').href=r.url||'#';$('dyt').hidden=!r.url;
+  const yt=r.id?'https://www.youtube.com/watch?v='+r.id:(r.url||'');
+  {const a=$('ytbar');a.href=yt||'#';a.hidden=!yt}
   dlg.showModal();
 }
 dlg.addEventListener('close',()=>{$('video').innerHTML=''});
